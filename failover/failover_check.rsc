@@ -76,11 +76,11 @@
   return ($failedHosts < $failoverMaxFailedHosts)
 }
 
-:local versionFileName
-if ([:len [/file find where name="flash" and type="directory"]] = 1) do={
-  :set versionFileName "flash/scripts/failover/git_commit_sha.txt"
-} else={
-  :set versionFileName "scripts/failover/git_commit_sha.txt"
+# The installer puts files under flash/ on devices that have it ("flash" itself has type "disk" in
+# RouterOS 7, so check for the file rather than the directory)
+:local versionFileName "scripts/failover/git_commit_sha.txt"
+if ([:len [/file find name=("flash/" . $versionFileName)]] = 1) do={
+  :set versionFileName ("flash/" . $versionFileName)
 }
 :local scriptVersion
 if ([:len [/file find name=$versionFileName]] = 0) do={
