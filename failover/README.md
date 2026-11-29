@@ -124,6 +124,10 @@ ansible-playbook ~/mikrotik-scripts/failover/update_settings.yml -l router
 
 #### Configuration options
 
+A check stops pinging as soon as its result is known: a host after `failoverMinPingReplies` replies
+(or once it can no longer get them), a route after `failoverMaxFailedHosts` failed hosts (or once
+the remaining hosts can no longer reach that number).
+
 ```
 :global failoverWan1DefaultRoute [/ip route find dst-address=0.0.0.0/0 and gateway="wan" and !routing-mark]
 :global failoverWan2DefaultRoute [/ip route find dst-address=0.0.0.0/0 and gateway=192.168.7.6 and !routing-mark]
@@ -138,10 +142,10 @@ ansible-playbook ~/mikrotik-scripts/failover/update_settings.yml -l router
 | failoverPreferWan2         | no        | `false`            | Use wan2 as main route and wan1 as a<br>backup (used only when<br>`failoverSwitchRoutes=true`) |
 | failoverWan1DefaultRoute   | no        |                    | Search query that unambiguously identifies<br>default route via wan1 gateway<br>(required when `failoverSwitchRoutes=true`)|
 | failoverWan2DefaultRoute   | no        |                    | Search query that unambiguously identifies<br>default route via wan2 gateway<br>(required when `failoverSwitchRoutes=true`)|
-| failoverPingTargets        | no        | {"`1.1.1.1`";<br>"`1.0.0.1`";<br>"`8.8.8.8`";<br>"`8.8.4.4`";<br>"`77.88.8.8`";<br>"`77.88.8.1`"} | List of IP addresses to ping during test |
+| failoverPingTargets        | no        | {"`1.1.1.1`";<br>"`1.0.0.1`";<br>"`8.8.8.8`";<br>"`8.8.4.4`";<br>"`77.88.8.8`";<br>"`77.88.8.1`";<br>"`9.9.9.9`";<br>"`149.112.112.112`";<br>"`208.67.222.222`";<br>"`208.67.220.220`";<br>"`198.41.0.4`";<br>"`193.0.14.129`";<br>"`199.7.83.42`";<br>"`192.5.5.241`"} | List of IP addresses to ping during test: Cloudflare, Google, Yandex, Quad9 and OpenDNS public DNS, root servers a, k, l and f |
 | failoverPingTries          | no        | `5`                | Number of packets to send during single host test |
 | failoverMinPingReplies     | no        | `2`                | Minimal number of ping replies for a single<br>host to consider it up |
-| failoverMaxFailedHosts     | no        | `2`                | Maximum number of failed hosts to consider<br>a route as down |
+| failoverMaxFailedHosts     | no        | `5`                | Number of failed hosts at which<br>a route is considered down |
 | failoverRecoverCount       | no        | `30`               | Minimal successive count of successful<br>test after a fail to consider<br>a route as up again |
 | failoverWan1PingTimeout    | no        | `00:00:00.500`     | If no responce is received within specified<br>time, single ping attempt<br>is considered failed for wan1 |
 | failoverWan2PingTimeout    | no        | `00:00:00.500`     | If no responce is received within specified<br>time, single ping attempt<br>is considered failed for wan2 |

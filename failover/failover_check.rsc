@@ -32,14 +32,16 @@
     "src-address: $pingSrcAddress; timeout: $pingTimeout)")
   :local pingCount 0;
   :local pingReplies 0;
+  # Stop as soon as the result is known: enough replies, or too few tries left to get them
   :do {
     # Delay so we don't flood ping (check if we need this at all)
     if ($pingCount != 0) do={ :delay 100ms }
     :set pingReplies ($pingReplies + [/ping $pingTarget count=1 src-address=$pingSrcAddress interval=$pingTimeout]);
     :set pingCount ($pingCount + 1);
-  } while=($pingCount < $failoverPingTries)
+  } while=(($pingReplies < $failoverMinPingReplies) and \
+    (($pingReplies + $failoverPingTries - $pingCount) >= $failoverMinPingReplies))
   :local pingIsOk ($pingReplies >= $failoverMinPingReplies)
-  $LogDebugMsg debugMsg=("$pingTarget ping result: $pingIsOk ($pingReplies/$failoverPingTries)")
+  $LogDebugMsg debugMsg=("$pingTarget ping result: $pingIsOk ($pingReplies/$pingCount)")
   :return $pingIsOk
 }
 
@@ -48,17 +50,24 @@
   :global failoverMaxFailedHosts
 
   $LogDebugMsg debugMsg=("Checking $routeName")
-  :local failedHosts 0 
+  :local failedHosts 0
   :local failedHostsStr ""
-  :foreach pingTarget in=$failoverPingTargets do={
+  # A single target may be set as a plain string
+  :local targets [:toarray $failoverPingTargets]
+  :local totalHosts ([:len $targets])
+  :local i 0
+  # Stop as soon as the result is known: enough failed hosts, or too few hosts left to reach that
+  :while (($failedHosts < $failoverMaxFailedHosts) and \
+      (($failedHosts + $totalHosts - $i) >= $failoverMaxFailedHosts)) do={
+    :local pingTarget ($targets->$i)
     if (![$doPing pingTarget=$pingTarget pingSrcAddress=$pingSrcAddress pingTimeout=$pingTimeout LogDebugMsg=$LogDebugMsg]) do={
       :set failedHosts ($failedHosts + 1)
-      if ($failedHostsStr != "") do={ :set $failedHostsStr ($failedHostsStr . ", ") }
+      if ($failedHostsStr != "") do={ :set failedHostsStr ($failedHostsStr . ", ") }
       :set failedHostsStr ($failedHostsStr . $pingTarget)
     }
+    :set i ($i + 1)
   }
 
-  :local totalHosts ([:len $failoverPingTargets])
   $LogDebugMsg debugMsg=("$routeName test results [failed/threshold/total]: " . \
     "$failedHosts/$failoverMaxFailedHosts/$totalHosts")
   if ($failedHosts >= $failoverMaxFailedHosts) do={
@@ -139,12 +148,23 @@ do {
   if ([:typeof $failoverSwitchRoutes] = "nothing") do={ :set failoverSwitchRoutes false }
   if ([:typeof $failoverPreferWan2] = "nothing") do={ :set failoverPreferWan2 false }
   if ([:typeof $failoverPingTargets] = "nothing") do={
+    # 1.1.1.1, 1.0.0.1: Cloudflare DNS
+    # 8.8.8.8, 8.8.4.4: Google Public DNS
+    # 77.88.8.8, 77.88.8.1: Yandex DNS
+    # 9.9.9.9, 149.112.112.112: Quad9 DNS
+    # 208.67.222.222, 208.67.220.220: OpenDNS (Cisco)
+    # 198.41.0.4: a.root-servers.net (Verisign)
+    # 193.0.14.129: k.root-servers.net (RIPE NCC)
+    # 199.7.83.42: l.root-servers.net (ICANN)
+    # 192.5.5.241: f.root-servers.net (ISC)
     :set failoverPingTargets { "1.1.1.1"; "1.0.0.1"; "8.8.8.8"; "8.8.4.4";
-      "77.88.8.8"; "77.88.8.1" }
+      "77.88.8.8"; "77.88.8.1"; "9.9.9.9"; "149.112.112.112";
+      "208.67.222.222"; "208.67.220.220"; "198.41.0.4"; "193.0.14.129";
+      "199.7.83.42"; "192.5.5.241" }
   }
   if ([:typeof $failoverPingTries] = "nothing") do={ :set failoverPingTries 5 }
   if ([:typeof $failoverMinPingReplies] = "nothing") do={ :set failoverMinPingReplies 2 }
-  if ([:typeof $failoverMaxFailedHosts] = "nothing") do={ :set failoverMaxFailedHosts 2 }
+  if ([:typeof $failoverMaxFailedHosts] = "nothing") do={ :set failoverMaxFailedHosts 5 }
   if ([:typeof $failoverRecoverCount] = "nothing") do={ :set failoverRecoverCount 30 }
 
   /system script environment print terse where name~"^failover"

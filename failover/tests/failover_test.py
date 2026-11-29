@@ -273,11 +273,14 @@ class failover_UnitTests(unittest.TestCase):
         self.assertSubstringIn("name=failoverSwitchRoutes value=false", output)
         self.assertSubstringIn("name=failoverPreferWan2 value=false", output)
         self.assertSubstringIn(
-            "name=failoverPingTargets value=1.1.1.1;1.0.0.1;" "8.8.8.8;8.8.4.4;77.88.8.8;77.88.8.1", output
+            "name=failoverPingTargets value=1.1.1.1;1.0.0.1;8.8.8.8;8.8.4.4;77.88.8.8;77.88.8.1;"
+            "9.9.9.9;149.112.112.112;208.67.222.222;208.67.220.220;"
+            "198.41.0.4;193.0.14.129;199.7.83.42;192.5.5.241",
+            output,
         )
         self.assertSubstringIn("name=failoverPingTries value=5", output)
         self.assertSubstringIn("name=failoverMinPingReplies value=2", output)
-        self.assertSubstringIn("name=failoverMaxFailedHosts value=2", output)
+        self.assertSubstringIn("name=failoverMaxFailedHosts value=5", output)
         self.assertSubstringIn("name=failoverRecoverCount value=30", output)
         self.assertIn("Settings have been loaded successfully", output)
 
@@ -311,6 +314,32 @@ class failover_UnitTests(unittest.TestCase):
         self.assertSubstringIn("name=failoverMaxFailedHosts value=1", output)
         self.assertSubstringIn("name=failoverRecoverCount value=5", output)
         self.assertIn("Settings have been loaded successfully", output)
+
+    def test_early_exit(self):
+        # 192.0.2.x (TEST-NET-1) never replies
+        settings = {"failoverPingTries": "5", "failoverMinPingReplies": "2", "failoverMaxFailedHosts": "2"}
+
+        # Should stop pinging a host once it's OK or can't get enough replies,
+        # and stop checking a route once enough hosts have failed
+        self.upload_settings(
+            custom_settings={**settings, "failoverPingTargets": "{ 192.0.2.1; 5.255.255.242; 192.0.2.2; 5.255.255.242 }"}
+        )
+        output = self.run_failover_script()
+        self.assertIn("192.0.2.1 ping result: false (0/4)", output)
+        self.assertIn("5.255.255.242 ping result: true (2/2)", output)
+        self.assertIn("wan1 test results [failed/threshold/total]: 2/2/4", output)
+        self.assertIn("wan2 test results [failed/threshold/total]: 2/2/4", output)
+        self.assertIn("WARNING: wan1 went down", output)
+        self.assertIn("WARNING: wan2 went down", output)
+
+        # Should stop checking a route once the remaining hosts can't reach the threshold
+        self.upload_settings(
+            custom_settings={**settings, "failoverPingTargets": "{ 5.255.255.242; 5.255.255.242; 5.255.255.242; 192.0.2.1 }"}
+        )
+        output = self.run_failover_script()
+        self.assertIn("wan1 test results [failed/threshold/total]: 0/2/4", output)
+        self.assertIn("wan2 test results [failed/threshold/total]: 0/2/4", output)
+        self.assertSubstringNotIn("192.0.2.1 ping result", output)
 
     def test_up_down_detection(self):
         # Should detect wan1 recovery after 3 successful pings

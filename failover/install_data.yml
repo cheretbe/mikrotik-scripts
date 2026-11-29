@@ -35,9 +35,10 @@ ms_install:
     - name: failoverWan2DefaultRoute
       mandatory: false
       default_value: '[/ip route find dst-address=0.0.0.0/0 and gateway=192.168.7.6 and !routing-mark]'
+    # Target descriptions: failoverPingTargets defaults in failover_check.rsc
     - name: failoverPingTargets
       mandatory: false
-      default_value: '{"1.1.1.1"; "1.0.0.1"; "8.8.8.8"; "8.8.4.4"; "77.88.8.8"; "77.88.8.1"}'
+      default_value: '{"1.1.1.1"; "1.0.0.1"; "8.8.8.8"; "8.8.4.4"; "77.88.8.8"; "77.88.8.1"; "9.9.9.9"; "149.112.112.112"; "208.67.222.222"; "208.67.220.220"; "198.41.0.4"; "193.0.14.129"; "199.7.83.42"; "192.5.5.241"}'
     - name: failoverPingTries
       mandatory: false
       default_value: "5"
@@ -46,7 +47,7 @@ ms_install:
       default_value: "2"
     - name: failoverMaxFailedHosts
       mandatory: false
-      default_value: "2"
+      default_value: "5"
     - name: failoverRecoverCount
       mandatory: false
       default_value: "30"
