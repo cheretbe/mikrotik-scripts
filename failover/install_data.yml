@@ -44,7 +44,7 @@ ms_install:
       default_value: "5"
     - name: failoverMinPingReplies
       mandatory: false
-      default_value: "2"
+      default_value: "3"
     - name: failoverMaxFailedHosts
       mandatory: false
       default_value: "5"

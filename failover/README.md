@@ -156,7 +156,7 @@ the remaining hosts can no longer reach that number).
 | failoverWan2DefaultRoute   | no        |                    | Search query that unambiguously identifies<br>default route via wan2 gateway<br>(required when `failoverSwitchRoutes=true`)|
 | failoverPingTargets        | no        | {"`1.1.1.1`";<br>"`1.0.0.1`";<br>"`8.8.8.8`";<br>"`8.8.4.4`";<br>"`77.88.8.8`";<br>"`77.88.8.1`";<br>"`9.9.9.9`";<br>"`149.112.112.112`";<br>"`208.67.222.222`";<br>"`208.67.220.220`";<br>"`198.41.0.4`";<br>"`193.0.14.129`";<br>"`199.7.83.42`";<br>"`192.5.5.241`"} | List of IP addresses to ping during test: Cloudflare, Google, Yandex, Quad9 and OpenDNS public DNS, root servers a, k, l and f |
 | failoverPingTries          | no        | `5`                | Number of packets to send during single host test |
-| failoverMinPingReplies     | no        | `2`                | Minimal number of ping replies for a single<br>host to consider it up |
+| failoverMinPingReplies     | no        | `3`                | Minimal number of ping replies for a single<br>host to consider it up |
 | failoverMaxFailedHosts     | no        | `5`                | Number of failed hosts at which<br>a route is considered down |
 | failoverRecoverCount       | no        | `30`               | Minimal successive count of successful<br>test after a fail to consider<br>a route as up again |
 | failoverWan1PingTimeout    | no        | `00:00:00.500`     | If no responce is received within specified<br>time, single ping attempt<br>is considered failed for wan1 |

@@ -68,8 +68,8 @@
     :set i ($i + 1)
   }
 
-  $LogDebugMsg debugMsg=("$routeName test results [failed/threshold/total]: " . \
-    "$failedHosts/$failoverMaxFailedHosts/$totalHosts")
+  $LogDebugMsg debugMsg=("$routeName test results [success/failed/skipped/threshold/total]: " . \
+    ($i - $failedHosts) . "/$failedHosts/" . ($totalHosts - $i) . "/$failoverMaxFailedHosts/$totalHosts")
   if ($failedHosts >= $failoverMaxFailedHosts) do={
     $LogInfoMsg infoMsg=("$routeName check failed - no ping to host(s) " . $failedHostsStr)
   }
@@ -163,7 +163,7 @@ do {
       "199.7.83.42"; "192.5.5.241" }
   }
   if ([:typeof $failoverPingTries] = "nothing") do={ :set failoverPingTries 5 }
-  if ([:typeof $failoverMinPingReplies] = "nothing") do={ :set failoverMinPingReplies 2 }
+  if ([:typeof $failoverMinPingReplies] = "nothing") do={ :set failoverMinPingReplies 3 }
   if ([:typeof $failoverMaxFailedHosts] = "nothing") do={ :set failoverMaxFailedHosts 5 }
   if ([:typeof $failoverRecoverCount] = "nothing") do={ :set failoverRecoverCount 30 }
 
