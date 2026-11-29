@@ -1,3 +1,15 @@
+### TODO
+
+* Review how settings are applied. Settings are globals that outlive `failover_settings`: a
+  setting removed from it keeps its old value until reboot or
+  `/system script environment remove [find name~"^failover"]`, so the new default never applies.
+* Review installation. `install.yml` needs a local checkout of this repo on the Ansible host, but
+  downloads the script files from GitHub (`ms_install_branch`), so local changes can't be installed
+  without pushing them first.
+* `failover_check.rsc` reads its version from `[flash/]failover/version.txt`, but the installer puts
+  files in `[flash/]scripts/failover/` and writes `git_commit_sha.txt`, so installed routers show
+  `Version UNKNOWN`.
+
 ### Maintenance
 
 ```
