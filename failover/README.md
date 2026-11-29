@@ -8,6 +8,12 @@
 :global failoverWan2PrevState -1
 ```
 
+### Tests
+
+```shell
+task test
+```
+
 #### Router setup
 
 RouterOS 7 syntax. Interfaces are assumed to be named `wan1` and `wan2`.
