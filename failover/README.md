@@ -8,6 +8,92 @@
 :global failoverWan2PrevState -1
 ```
 
+#### Router setup
+
+RouterOS 7 syntax. Interfaces are assumed to be named `wan1` and `wan2`.
+
+##### Required
+
+Each WAN gets a loopback address that is always routed through that WAN. The script pings from
+these addresses.
+
+```
+/interface bridge
+add name=loopback-force-wan1
+add name=loopback-force-wan2
+/ip address
+add address=172.19.10.1/32 interface=loopback-force-wan1
+add address=172.19.10.2/32 interface=loopback-force-wan2
+
+/routing table
+add name=wan1 fib
+add name=wan2 fib
+# gateway is an IP address for Ethernet WANs, the interface name for PPPoE/LTE
+/ip route
+add dst-address=0.0.0.0/0 gateway=wan1 routing-table=wan1 distance=30 comment="Force wan1"
+add dst-address=0.0.0.0/0 gateway=wan2 routing-table=wan2 distance=30 comment="Force wan2"
+/routing rule
+add action=lookup-only-in-table routing-mark=wan1 table=wan1
+add action=lookup-only-in-table routing-mark=wan2 table=wan2
+
+/ip firewall mangle
+add chain=output src-address=172.19.10.1 action=mark-routing new-routing-mark=wan1 passthrough=no comment="Force wan1 test connections to be routed through wan1"
+add chain=output src-address=172.19.10.2 action=mark-routing new-routing-mark=wan2 passthrough=no comment="Force wan2 test connections to be routed through wan2"
+/ip firewall nat
+add chain=srcnat src-address=172.19.10.1 out-interface=wan1 action=masquerade comment="NAT wan1 test connections"
+add chain=srcnat src-address=172.19.10.2 out-interface=wan2 action=masquerade comment="NAT wan2 test connections"
+```
+
+##### Optional: reply through the WAN a connection came in on
+
+Without these rules, connections that arrive on the non-default WAN are answered through the
+default one. The first four rules cover connections to the router itself, the last four cover
+port forwards (replace `lan-bridge` with the LAN interface). They reuse the tables, routes and
+routing rules from above.
+
+```
+/ip firewall mangle
+add chain=input in-interface=wan1 connection-state=new action=mark-connection new-connection-mark=wan1-input comment="Mark input connections from WAN1"
+add chain=input in-interface=wan2 connection-state=new action=mark-connection new-connection-mark=wan2-input comment="Mark input connections from WAN2"
+add chain=output connection-mark=wan1-input action=mark-routing new-routing-mark=wan1 passthrough=no comment="Force output connections originated from WAN1 to be routed through WAN1"
+add chain=output connection-mark=wan2-input action=mark-routing new-routing-mark=wan2 passthrough=no comment="Force output connections originated from WAN2 to be routed through WAN2"
+add chain=forward in-interface=wan1 out-interface=lan-bridge connection-state=new action=mark-connection new-connection-mark=wan1-pfw passthrough=no comment="Mark connections forwarded from WAN1"
+add chain=forward in-interface=wan2 out-interface=lan-bridge connection-state=new action=mark-connection new-connection-mark=wan2-pfw passthrough=no comment="Mark connections forwarded from WAN2"
+add chain=prerouting in-interface=lan-bridge connection-mark=wan1-pfw action=mark-routing new-routing-mark=wan1 passthrough=no comment="Force connections originated from WAN1 to be routed through WAN1"
+add chain=prerouting in-interface=lan-bridge connection-mark=wan2-pfw action=mark-routing new-routing-mark=wan2 passthrough=no comment="Force connections originated from WAN2 to be routed through WAN2"
+```
+
+* Keep them above any other `mark-routing` rules in the mangle table.
+* Fasttrack bypasses the prerouting pair, so port-forward replies would follow the default route.
+* WireGuard is not covered, see below.
+
+##### Optional: pin WireGuard to one WAN
+
+WireGuard takes the route and the source address of its packets from the main table, before
+mangle can mark them. A listener that peers reach on the non-default WAN (wan1 in this example)
+replies from the other WAN's address; the peers roam to it and the tunnel flaps.
+
+```
+/routing rule
+add src-address=<wan1 address>/32 action=lookup table=main min-prefix=1 comment="WG on wan1: specific routes in main first"
+add src-address=<wan1 address>/32 action=lookup table=wan1 comment="WG on wan1: packets from the wan1 address leave through wan1"
+/ip firewall filter
+add chain=output protocol=udp src-port=<WG listen ports> out-interface=wan2 action=drop comment="Output - Never send Wireguard through WAN2"
+```
+
+* The `min-prefix=1` rule has to be above the `table=wan1` one. Without it LAN clients can't
+  reach the router's wan1 address.
+* The output drop keeps peers from roaming to the wan2 address while wan1 is down. Without it
+  the tunnel needs up to 1.5 minutes to recover after wan1 comes back.
+
+If wan1 is PPPoE with a dynamic address, a dedicated PPP profile keeps the rules current
+(switching the client to it reconnects wan1 once):
+
+```
+/ppp profile add name=wan1-wg-rules change-tcp-mss=yes on-up=":local addr (\$\"local-address\" . \"/32\"); :foreach r in=[/routing rule find comment~\"^WG on wan1\"] do={ :if ([:tostr [/routing rule get \$r src-address]] != \$addr) do={ /routing rule set \$r src-address=\$addr } }"
+/interface pppoe-client set wan1 profile=wan1-wg-rules
+```
+
 #### Installation
 
 ```shell

@@ -1,3 +1,6 @@
+:warning: Unmaintained RouterOS 6 prototype, `setup.rsc` does not run on RouterOS 7. For the
+"reply through the same WAN" mangle rules on v7 see [failover/README.md](../failover/README.md#router-setup).
+
 #### Installation
 ```
 /tool fetch url="https://raw.githubusercontent.com/cheretbe/mikrotik-scripts/master/load-balancing/setup.rsc" keep-result=yes dst-path="setup.rsc"
