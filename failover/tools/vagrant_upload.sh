@@ -62,9 +62,6 @@ scp -F ${AO_MT_VAGRANT_CONFIG} "${project_dir}/failover_check.rsc" ${AO_MT_VAGRA
 echo "Uploading failover_update.rsc"
 scp -F ${AO_MT_VAGRANT_CONFIG} "${project_dir}/failover_update.rsc" ${AO_MT_VAGRANT_VM}:failover/
 
-echo "Uploading version.txt"
-scp -F ${AO_MT_VAGRANT_CONFIG} "${project_dir}/version.txt" ${AO_MT_VAGRANT_VM}:failover/
-
 echo "Uploading write_test_settings.rsc"
 scp -F ${AO_MT_VAGRANT_CONFIG} "${project_dir}/tools/write_test_settings.rsc" ${AO_MT_VAGRANT_VM}:failover/
 

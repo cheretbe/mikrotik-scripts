@@ -112,14 +112,22 @@ class failover_UnitTests(unittest.TestCase):
             cwd=vagrant_path,
         )
 
+        self.create_version_file()
+
+    @staticmethod
+    def create_version_file():
+        # The installer writes the installed commit SHA to this file
         subprocess.check_call(
             (
-                "scp",
-                "-F",
-                self.vagrant_ssh_config,
-                os.path.realpath(script_path + "../../version.txt"),
-                "router:failover/",
-            )
+                "vagrant",
+                "ssh",
+                "router",
+                "--",
+                'if ([:len [/file find name="scripts/failover"]] = 0) do={ /file add name=scripts/failover type=directory }; '
+                'if ([:len [/file find name="scripts/failover/git_commit_sha.txt"]] = 0) do={ '
+                '/file add name=scripts/failover/git_commit_sha.txt contents="test_commit_sha" }',
+            ),
+            cwd=vagrant_path,
         )
 
     def run_failover_script(self):
@@ -756,28 +764,20 @@ class failover_UnitTests(unittest.TestCase):
 
     def test_script_version(self):
         # It should display current script version
-        run_ros_command(' /file set failover/version.txt contents="script_ver"')
+        run_ros_command(' /file set scripts/failover/git_commit_sha.txt contents="script_ver"')
         output = self.run_failover_script()
         self.assertIn("Version script_ver", output)
 
         # It should display only first line of the version file
-        run_ros_command("'/file set failover/version.txt contents=\"ver_line1\\n\\rver_line2\"'")
+        run_ros_command("'/file set scripts/failover/git_commit_sha.txt contents=\"ver_line1\\n\\rver_line2\"'")
         output = self.run_failover_script()
         self.assertIn("Version ver_line1", output)
         self.assertSubstringNotIn("rver_line2", output)
 
         # It should display UNKNOWN if version file is missing
-        run_ros_command("/file remove failover/version.txt")
+        run_ros_command("/file remove scripts/failover/git_commit_sha.txt")
         output = self.run_failover_script()
         self.assertIn("Version UNKNOWN", output)
 
-        # Restore current version file
-        subprocess.check_call(
-            (
-                "scp",
-                "-F",
-                self.vagrant_ssh_config,
-                os.path.realpath(script_path + "../../version.txt"),
-                "router:failover/",
-            )
-        )
+        # Restore version file
+        self.create_version_file()

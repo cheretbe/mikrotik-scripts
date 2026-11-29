@@ -78,9 +78,9 @@
 
 :local versionFileName
 if ([:len [/file find where name="flash" and type="directory"]] = 1) do={
-  :set versionFileName "flash/failover/version.txt"
+  :set versionFileName "flash/scripts/failover/git_commit_sha.txt"
 } else={
-  :set versionFileName "failover/version.txt"
+  :set versionFileName "scripts/failover/git_commit_sha.txt"
 }
 :local scriptVersion
 if ([:len [/file find name=$versionFileName]] = 0) do={
